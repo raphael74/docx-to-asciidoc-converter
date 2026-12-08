@@ -188,11 +188,12 @@ Then, once for all documents, it:
    written in its map form; a descriptor that uses the list form (named profiles)
    is left alone.
 
-**Module names** are the ASCII slug of the folder name, e.g.
-`VG_T_Referenzarchitektur_Software_v5.7` →
-`vg-t-referenzarchitektur-software-v5-7`. Duplicates get a `-2` suffix, and
-`root` is reserved because it would clash with `ROOT` on case-insensitive file
-systems.
+**Module names** come from the `DOC_MODULES` map at the top of
+`build-antora.js` (keyed by folder name), or are the ASCII slug of the folder
+name when no mapping exists, e.g. `VG_T_Referenzarchitektur_Software_v5.7` →
+`software-referenzarchitektur`. Duplicates get a `-2` suffix, and `root` is
+reserved because it would clash with `ROOT` on case-insensitive file systems.
+Add an entry to `DOC_MODULES` to give a document a stable module path.
 
 **Document titles** (used for the nav group, the module's landing page, and the
 ROOT landing page) come from, in priority order: the `DOC_TITLES` map at the top

@@ -47,6 +47,15 @@ const DOC_TITLES = {
         'Integrations-Referenzarchitektur für Fachanwendungen'
 };
 
+/**
+ * Optional module folder names, keyed by the folder name in destination/.
+ * Documents not listed here are named from the ASCII slug of their folder.
+ */
+const DOC_MODULES = {
+    'VG_T_Referenzarchitektur_Software_v5.7': 'software-referenzarchitektur',
+    'VG_T_Referenzarchitektur_Integration_v4.1.1': 'integrations-referenzarchitektur'
+};
+
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
@@ -1074,7 +1083,10 @@ const usedModules = new Set(['root']);
 const converted = [];
 
 documents.forEach((doc, i) => {
-    const moduleName = uniqueName(asciiSlug(doc.name) || `dokument-${i + 1}`, usedModules);
+    const moduleName = uniqueName(
+        DOC_MODULES[doc.name] || asciiSlug(doc.name) || `dokument-${i + 1}`,
+        usedModules
+    );
     const result = convertDocument(doc, moduleName);
     if (!result) return;
     converted.push({moduleName, ...result});
