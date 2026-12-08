@@ -2,7 +2,7 @@
 #
 # It approximates the look of the Word templates in source/*.docx: a sans-serif
 # body (Arial in Word), black bold headings, gray table header rows, black table
-# borders, and the document title / department in the running header.
+# borders, and a page-number/version footer (no running header).
 #
 # Loaded by antora-playbook-pdf.yml through:
 #   pdf-theme: ejpd
@@ -19,8 +19,7 @@
 #   Caption   Arial bold 10pt
 #   Table     Table Grid borders, 10pt body, gray (D9D9D9) header row
 #   Page      A4, top 1.06in, right 0.59in, bottom 0.63in, left 1.18in
-#   Header    Arial 7.5pt (document title left, department right)
-#   Footer    Arial 8pt (classification left, page X / Y right)
+#   Footer    Arial 8pt (classification left, page X / Y right, thin top rule)
 
 extends: default
 
@@ -148,31 +147,19 @@ table:
   foot:
     background_color: F0F0F0
 
-# Word running header: document title on the left, department on the right.
-header:
-  # Asciidoctor PDF only draws the header when a non-zero height is set.
-  height: 30
-  font_size: 7.5
-  font_color: '000000'
-  line_height: 1
-  border_width: 0
-  recto:
-    left:
-      content: '{document-subtitle}'
-    right:
-      content: 'EJPD · Informatik Service Center ISC-EJPD'
-  verso:
-    left:
-      content: '{document-subtitle}'
-    right:
-      content: 'EJPD · Informatik Service Center ISC-EJPD'
+# No running header: the Word title/department header and its rule are omitted.
+# Asciidoctor PDF only draws a header when a height is set, so leaving `header`
+# unset (also in the default theme this extends) disables it entirely.
 
 # Word running footer: classification/version on the left, page X / Y on the right.
 footer:
   font_size: 8
   font_color: '000000'
   line_height: 1
-  border_width: 0
+  # Thin black rule above the footer (the footer border is drawn at the top of
+  # the footer area). The default theme's gray rule is overridden here.
+  border_color: '000000'
+  border_width: 0.5
   recto:
     left:
       content: 'V {revnumber}'

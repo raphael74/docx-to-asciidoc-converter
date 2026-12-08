@@ -95,6 +95,17 @@ function uniqueName(base, used) {
     return name;
 }
 
+/**
+ * Numeric file name prefix for a chapter page, e.g. `04` for
+ * `04_dekomposition-der-anwendung.adoc`. Word's recovered chapter number is
+ * used so the file keeps the document's numbering; headings without a ToC
+ * number fall back to their position in the document.
+ */
+function pagePrefix(number, index) {
+    const parsed = Number.parseInt(number, 10);
+    return String(Number.isNaN(parsed) ? index : parsed).padStart(2, '0');
+}
+
 // ---------------------------------------------------------------------------
 // Reference table ("Referenzen") and square-bracket references
 // ---------------------------------------------------------------------------
@@ -174,12 +185,13 @@ function extractReferences(lines, chapters, usedBases) {
         // A front-matter reference section is not covered by any chapter, and
         // the pipeline only publishes chapters. Give it its own page so the
         // linked table entries exist in the built site.
+        const index = chapters.length + 1;
         chapter = {
-            index: chapters.length + 1,
+            index,
             startLine: sectionStart,
             endLine: tableEnd + 1,
             title: 'Referenzen',
-            base: uniqueName(asciiSlug('Referenzen') || 'referenzen', usedBases),
+            base: `${pagePrefix(null, index)}_${uniqueName(asciiSlug('Referenzen') || 'referenzen', usedBases)}`,
             number: null,
             anchor: slugify('Referenzen'),
             synthetic: true,
@@ -405,14 +417,14 @@ function convertDocument(doc, moduleName) {
     const chapters = chapterStarts.map((startLine, idx) => {
         const endLine = idx + 1 < chapterStarts.length ? chapterStarts[idx + 1] : lines.length;
         const rawTitle = lines[startLine].slice(3).trim();
-        const base = uniqueName(asciiSlug(rawTitle) || `chapter-${idx + 1}`, usedBases);
+        const slug = uniqueName(asciiSlug(rawTitle) || `chapter-${idx + 1}`, usedBases);
         const numbering = numberingByLine.get(startLine);
         return {
             index: idx + 1,
             startLine,
             endLine,
             title: rawTitle,
-            base,
+            base: `${pagePrefix(numbering ? numbering.number : null, idx + 1)}_${slug}`,
             number: numbering ? numbering.number : null,
             anchor: numbering ? numbering.anchor : slugify(rawTitle),
         };
@@ -480,8 +492,8 @@ function convertDocument(doc, moduleName) {
                 anchor = `${anchor}-${n}`;
             }
             usedAnchors.add(anchor);
-            // Only the chapter (page) title keeps an explicit number; section numbers
-            // are left to Asciidoctor.
+            // The chapter label (with Word's number) is used by the navigation;
+            // the page title itself stays unnumbered.
             const label = isChapter && numbering ? `${numbering.number} ${title}` : title;
             headingPlan.set(lineNo, {anchor, label, title, level: m[1].length, isChapter});
         };
@@ -764,7 +776,9 @@ function convertDocument(doc, moduleName) {
         const body = transformBody(bodyWithoutChapterHeading, ch, ch.startLine + 1);
 
         const chapterPlan = headingPlan.get(ch.startLine);
-        const titleLine = `= ${chapterPlan ? chapterPlan.label : ch.title}`;
+        // The page title carries no Word chapter number; the number is only
+        // shown in the navigation (`nav.adoc`).
+        const titleLine = `= ${chapterPlan ? chapterPlan.title : ch.title}`;
 
         writeFile(
             path.join(pagesDir, `${ch.base}.adoc`),
@@ -829,8 +843,8 @@ function convertDocument(doc, moduleName) {
             ...chapters.map((ch) => {
                 const plan = headingPlan.get(ch.startLine);
                 // The ordered list supplies the number, so use the title without
-                // Word's fixed chapter number here (it stays in the page title
-                // and in nav.adoc).
+                // Word's fixed chapter number here (the number is only added to
+                // the nav.adoc label).
                 return `. xref:${ch.base}.adoc[${plan ? plan.title : ch.title}]`;
             }),
             '',

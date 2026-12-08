@@ -142,10 +142,11 @@ reference each other. The script starts by deleting `antora/modules` entirely.
 For each document, in order, it:
 
 1. **Splits** the document at every `== ` line into one page per top-level
-   chapter, under `antora/modules/<module>/pages/`. Page file names are ASCII
-   slugs (`asciiSlug`) and unique within the module (`index` is reserved for the
-   landing page; duplicates get a `-2` suffix); anchors and cross-reference
-   targets keep Unicode (`slugify`).
+   chapter, under `antora/modules/<module>/pages/`. Page file names carry the
+   chapter number as a two-digit prefix and an ASCII slug
+   (`04_dekomposition-der-anwendung.adoc`, via `asciiSlug`). They are unique
+   within the module (`index` is reserved for the landing page; duplicates get
+   a `-2` suffix); anchors and cross-reference targets keep Unicode (`slugify`).
 2. **Recovers chapter numbers** from the table of contents that pandoc leaves in
    the converted file (`link:#anchor[2.1 Title ...]`). Word's auto-numbering is
    lost from the headings themselves, but the ToC keeps it.
@@ -168,8 +169,8 @@ For each document, in order, it:
    group heading), its `index.adoc` landing page, and copies
    `destination/<name>/media` into the module's `images/`. The landing page's
    chapter list is an ordered list, so it uses the title without Word's fixed
-   chapter number (the list marker supplies it); `nav.adoc` and the page titles
-   keep the number.
+   chapter number (the list marker supplies it); only `nav.adoc` adds the
+   number. Page titles themselves stay unnumbered.
 
 Then, once for all documents, it:
 
@@ -236,7 +237,9 @@ The PDF layout is a hand-edited Asciidoctor PDF theme in
 `pdf-theme/ejpd-theme.yml`, with the first-page logo (`pdf-theme/ch-logo.png`)
 extracted from the Word templates. It approximates the Word look: Noto Sans
 (the bundled Arial stand-in), black bold headings, gray (`D9D9D9`) table header
-rows, black table borders, blue underlined links, and a running header/footer.
+rows, black table borders, blue underlined links, and a running footer with a
+thin separator rule. There is no running header; the theme deliberately leaves
+`header` unset so Asciidoctor PDF does not draw one.
 `antora-playbook-pdf.yml` enables it with the `pdf-theme: ejpd` and
 `pdf-themesdir: pdf-theme` attributes, and also sets `chapter-signifier: ''`
 (Word-style "1 Title" instead of "Chapter 1. Title") and
@@ -266,10 +269,10 @@ Do not replace it with a static attribute: the date must track the build date.
 
 ## Conventions and constraints
 
-- **ASCII file names, Unicode anchors.** Page file names and module names must
-  be ASCII (`softwarearchitektur-fur-fachanwendungen.adoc`); heading IDs keep
-  the original spelling (`für`, `ü`). This is intentional — do not "simplify"
-  one to match the other.
+- **ASCII file names, Unicode anchors.** Page file names carry a two-digit
+  chapter prefix and an ASCII slug (`04_dekomposition-der-anwendung.adoc`), and
+  module names must be ASCII; heading IDs keep the original spelling (`für`,
+  `ü`). This is intentional — do not "simplify" one to match the other.
 - **One module per document.** Do not merge documents into a single module or
   add cross-document links in the generator; per-document isolation is what
   keeps anchors and images from colliding.
@@ -282,14 +285,16 @@ Do not replace it with a static attribute: the date must track the build date.
   `idprefix: ''` and `idseparator: '-'` so Asciidoctor's generated IDs match the
   slugs `build-antora.js` writes into xrefs. Changing these silently breaks
   every internal link (and will be caught by `yarn verify`).
-- **Numbering scheme.** Chapter (page) titles keep the fixed numbers from the
-  source document (1–8), stored in the heading plan. Section numbers inside a
-  page are **not** stored — they come from Asciidoctor's `sectnums`, which
-  restarts at 1 for each page, so a page's first section is `1`, its subsections
-  `1.1`, `1.2`, and the next section `2`. If you touch numbering, keep these two
-  mechanisms separate. In the PDF, the page becomes a chapter of a book and is
-  numbered by Asciidoctor, so `pdf-nav.adoc` uses the un-numbered title (using
-  the fixed number there would render "Chapter 1. 1 ...").
+- **Numbering scheme.** The Word chapter numbers (1–8) are stored in the heading
+  plan and added only to the labels in `nav.adoc`; page titles and file name
+  slugs are unnumbered (the file name keeps the number as a separate prefix,
+  e.g. `04_…`). Section numbers inside a page are **not** stored — they come
+  from Asciidoctor's `sectnums`, which restarts at 1 for each page, so a page's
+  first section is `1`, its subsections `1.1`, `1.2`, and the next section `2`.
+  If you touch numbering, keep these two mechanisms separate. In the PDF, the
+  page becomes a chapter of a book and is numbered by Asciidoctor, so
+  `pdf-nav.adoc` uses the un-numbered title (using the fixed number there would
+  render "Chapter 1. 1 ...").
 - **Navigation shows main pages only** (a module's landing page + its
   chapters). Do not add section/subsection entries back into a `nav.adoc`.
 - **Style.** Plain Node.js (CommonJS, `require`), no build step, no
