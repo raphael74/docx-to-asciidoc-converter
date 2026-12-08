@@ -4,9 +4,9 @@
 # body (Arial in Word), black bold headings, gray table header rows, black table
 # borders, and a page-number/version footer (no running header).
 #
-# Loaded by antora-playbook-pdf.yml through:
+# Loaded by antora-pdf/antora-playbook-pdf.yml through:
 #   pdf-theme: ejpd
-#   pdf-themesdir: pdf-theme
+#   pdf-themesdir: antora-pdf/pdf-theme
 #
 # The theme extends Asciidoctor PDF's default theme, so only the differences
 # from the default are listed here. The sizes and margins below are derived

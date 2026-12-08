@@ -35,9 +35,7 @@ antora/modules/<module>/**  --Antora + Assembler + Asciidoctor PDF-->  build/pdf
 | `antora/modules/` (all modules, their `pages/`, `nav.adoc`, `images/`)                | Generated.                                                                              |
 | `build/`                                                                              | Generated. Git-ignored.                                                                 |
 | `convert-to-asciidoc.sh`, `build-antora.js`, `verify-links.js`, `antora-playbook.yml` | Hand-edited code.                                                                       |
-| `antora-playbook-pdf.yml`, `antora-assembler-pdf.yml`, `asciidoctor-pdf-docker.sh`    | Hand-edited code for the PDF export.                                                    |
-| `pdf-date-extension.js`                                                               | Hand-edited Antora extension that formats the PDF title-page date (`revdate`).          |
-| `pdf-theme/` (`ejpd-theme.yml`, `ejpd-logo.png`)                                      | Hand-edited Asciidoctor PDF theme and title-page logo.                                  |
+| `antora-pdf/` (PDF playbook, assembler config, Docker wrapper, date extension, `pdf-theme/`) | Hand-edited PDF export configuration.                       |
 | `antora/antora.yml`                                                                   | Hand-edited, **except its `nav:` and `ext.assembler.nav` lists**, which `build-antora.js` rewrites on every run. |
 
 Never fix a content problem by editing files under `destination` or
@@ -84,9 +82,9 @@ configuration, or the PDF navigation generation in `build-antora.js`.
   used directly (Antora "author mode") — no commit needed before building.
 - For the PDF export (`yarn pdf`), either Docker (the default command runs
   Asciidoctor PDF from `asciidoctor/docker-asciidoctor` via
-  `asciidoctor-pdf-docker.sh`) or Ruby with the `asciidoctor-pdf` gem installed
+  `antora-pdf/asciidoctor-pdf-docker.sh`) or Ruby with the `asciidoctor-pdf` gem installed
   locally. The HTML pipeline does not need either. If you use a local Ruby,
-  change `build.command` in `antora-assembler-pdf.yml` to
+  change `build.command` in `antora-pdf/antora-assembler-pdf.yml` to
   `asciidoctor-pdf --sourcemap`.
 
 ## Output layout
@@ -215,18 +213,23 @@ non-zero on failure, which fails `yarn build`.
 
 ### 4. PDF export
 
-`yarn pdf` runs `convert` and `split` and then `antora antora-playbook-pdf.yml`.
-`antora-playbook-pdf.yml` reuses the generated modules but registers the
+`yarn pdf` runs `convert` and `split` and then `antora antora-pdf/antora-playbook-pdf.yml`.
+The PDF playbook, assembler config, Docker wrapper, date extension and theme all
+live under `antora-pdf/`. Because the playbook is in a subdirectory, its content
+source uses `url: ./..`, and the assembler config uses `cwd: ./..` and
+`dir: ./../build/pdf`: the leading `./` makes those paths resolve from the
+playbook directory, so the build runs from and writes to the project root.
+`antora-pdf/antora-playbook-pdf.yml` reuses the generated modules but registers the
 `@antora/pdf-extension`; it has `output.destinations: []`, so Antora does not
 publish an HTML site. The extension (via Antora Assembler) reads
 `modules/ROOT/pdf-nav.adoc`, creates one assembly per document, and converts
-each one with Asciidoctor PDF. `antora-assembler-pdf.yml` sets
+each one with Asciidoctor PDF. `antora-pdf/antora-assembler-pdf.yml` sets
 `root_level: 1`, `insert_start_page: false`, `section_merge_strategy: enclose`
 and `root_page_style: preface`, which is what turns the nav into one book per
 document instead of one book for the whole component version.
 
 Asciidoctor PDF is Ruby-only; the default `build.command` calls
-`asciidoctor-pdf-docker.sh`, which runs it from the official
+`antora-pdf/asciidoctor-pdf-docker.sh`, which runs it from the official
 `asciidoctor/docker-asciidoctor` image as the host user. The wrapper is needed
 because Assembler does not use a shell, and because a root-owned `build/pdf`
 would make the next `clean`/overwrite fail. PDFs end up in
@@ -235,14 +238,14 @@ per-page numbering reset: a chapter page becomes a numbered chapter of the book
 and its sections are numbered `1.1`, `1.2`, and so on.
 
 The PDF layout is a hand-edited Asciidoctor PDF theme in
-`pdf-theme/ejpd-theme.yml`, with the first-page logo (`pdf-theme/ch-logo.png`)
+`antora-pdf/pdf-theme/ejpd-theme.yml`, with the first-page logo (`antora-pdf/pdf-theme/ch-logo.png`)
 extracted from the Word templates. It approximates the Word look: Noto Sans
 (the bundled Arial stand-in), black bold headings, gray (`D9D9D9`) table header
 rows, black table borders, blue underlined links, and a running footer with a
 thin separator rule. There is no running header; the theme deliberately leaves
 `header` unset so Asciidoctor PDF does not draw one.
-`antora-playbook-pdf.yml` enables it with the `pdf-theme: ejpd` and
-`pdf-themesdir: pdf-theme` attributes, and also sets `chapter-signifier: ''`
+`antora-pdf/antora-playbook-pdf.yml` enables it with the `pdf-theme: ejpd` and
+`pdf-themesdir: antora-pdf/pdf-theme` attributes, and also sets `chapter-signifier: ''`
 (Word-style "1 Title" instead of "Chapter 1. Title") and
 `assembly-overview-title: Inhaltsverzeichnis` (the preface is the Word table of
 contents). The theme is only loaded by the PDF playbook; the HTML site is
@@ -251,20 +254,20 @@ layout regressions (overlapping header text, overflowing table cells).
 
 Syntax highlighting of `[source,...]` blocks (e.g. Java snippets) is enabled for
 the PDFs by `assembly.attributes.source-highlighter: rouge` in
-`antora-assembler-pdf.yml`. Antora's default `highlight.js` is a browser-side
+`antora-pdf/antora-assembler-pdf.yml`. Antora's default `highlight.js` is a browser-side
 highlighter, so Assembler drops it for non-HTML exports; the value must be set
 in the Assembler config, not in the playbook's `asciidoc.attributes`. Rouge is a
 build-time highlighter bundled in the Docker image, and the EJPD theme inherits
 the default theme's code-block styles (`extends: default`). The HTML site keeps
 using `highlight.js` and is unaffected. Do not set `source-highlighter` in
-`antora-playbook-pdf.yml` — it would be stripped from the assemblies and would
+`antora-pdf/antora-playbook-pdf.yml` — it would be stripped from the assemblies and would
 not reach Asciidoctor PDF.
 
 The title page's date comes from the Assembler's `revdate` attribute, which it
 sets to the build date in ISO format (`YYYY-MM-DD`). Asciidoctor PDF renders
 that value verbatim, and neither the Assembler profile nor the PDF theme can
-reformat it. `pdf-date-extension.js` is a small Antora extension, registered
-before `@antora/pdf-extension` in `antora-playbook-pdf.yml`, that rewrites the
+reformat it. `antora-pdf/pdf-date-extension.js` is a small Antora extension, registered
+before `@antora/pdf-extension` in `antora-pdf/antora-playbook-pdf.yml`, that rewrites the
 global `revdate` during `playbookBuilt` to the Word/Swiss format `DD.MM.YYYY`.
 Do not replace it with a static attribute: the date must track the build date.
 
@@ -393,7 +396,7 @@ packages move together and are pinned with a caret on the same minor
    headings, numbering and images, and check that the landing page
    (`build/site/software-referenzarchitektur/5.7/index.html`) lists every
    document.
-4. If you touched the PDF playbook, `antora-assembler-pdf.yml`, the PDF theme,
+4. If you touched the PDF playbook, `antora-pdf/antora-assembler-pdf.yml`, the PDF theme,
    or the PDF nav generation, run `yarn pdf` and check that
    `build/pdf/<component>/<version>/_exports/` contains one PDF per document
    with correct chapter titles/numbering (no doubled chapter numbers), no

@@ -11,7 +11,7 @@
  * Additionally a ROOT module with a landing page that links to all documents
  * is generated, and the `nav:` list of antora/antora.yml is kept in sync.
  * The ROOT module also gets a `pdf-nav.adoc` that groups the pages by document
- * for the PDF assembler (see antora-playbook-pdf.yml).
+ * for the PDF assembler (see antora-pdf/antora-playbook-pdf.yml).
  *
  * Cross-references and figure anchors are normalized per document. Each
  * document is processed in isolation, so documents never reference each

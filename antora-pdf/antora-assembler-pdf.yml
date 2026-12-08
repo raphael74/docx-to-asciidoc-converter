@@ -1,4 +1,5 @@
-# Configuration for the Antora PDF extension used by antora-playbook-pdf.yml.
+# Configuration for the Antora PDF extension used by
+# antora-pdf/antora-playbook-pdf.yml.
 #
 # Asciidoctor PDF is a Ruby application. This project only requires Node.js and
 # pandoc, so the PDF is rendered by the official Asciidoctor container (see
@@ -31,12 +32,17 @@ assembly:
 
 build:
   # The build directory doubles as the output directory: the playbook has no
-  # output destinations, so no HTML site is published.
-  dir: ./build/pdf
+  # output destinations, so no HTML site is published. A leading `./` makes
+  # these paths resolve from the playbook directory (antora-pdf/), so the
+  # output stays in the project's build/pdf directory.
+  dir: ./../build/pdf
   clean: true
-  # Mount the project directory so the container can read the generated
-  # assembly/images and write the PDF. Run as the current user so the output is
-  # not owned by root and `clean: true` can remove it on the next build. One
-  # process at a time avoids concurrent writes through the mount.
-  command: ./asciidoctor-pdf-docker.sh --sourcemap
+  # Run from the project root so the container can mount it and Asciidoctor PDF
+  # can resolve `pdf-themesdir: antora-pdf/pdf-theme`. The script mounts the
+  # project directory so the container can read the generated assembly/images
+  # and write the PDF. Run as the current user so the output is not owned by
+  # root and `clean: true` can remove it on the next build. One process at a
+  # time avoids concurrent writes through the mount.
+  cwd: ./..
+  command: ./antora-pdf/asciidoctor-pdf-docker.sh --sourcemap
   process_limit: 1

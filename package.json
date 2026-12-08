@@ -8,7 +8,7 @@
     "convert": "./convert-to-asciidoc.sh",
     "split": "node build-antora.js",
     "build:site": "antora antora-playbook.yml",
-    "build:pdf": "antora antora-playbook-pdf.yml",
+    "build:pdf": "antora antora-pdf/antora-playbook-pdf.yml",
     "verify": "node verify-links.js",
     "build": "yarn convert && yarn split && yarn build:site && yarn verify",
     "pdf": "yarn convert && yarn split && yarn build:pdf",
